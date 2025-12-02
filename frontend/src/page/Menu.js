@@ -1,68 +1,51 @@
-import React from "react";
-import { useDispatch, useSelector } from "react-redux";
-import { useNavigate, useParams } from "react-router-dom";
-import AllProduct from "../component/AllProduct";
-import { addCartItem } from "../redux/productSlide";
+import React, { useEffect, useState } from "react";
+import axios from "axios";
 
 const Menu = () => {
-  const { filterby } = useParams(); // use for get parameter from url
-  const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const productData = useSelector((state) => state.product.productList);
+  const [products, setProducts] = useState([]);
+  const [loading, setLoading] = useState(true);
 
-  const productDisplay = productData.filter((el) => el._id === filterby)[0];
-  const handleAddCartProduct = (e) => {
-    dispatch(addCartItem(productDisplay));
-  };
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await axios.get("http://localhost:5500/product");
+        setProducts(response.data || []);
+      } catch (error) {
+        console.error("Error fetching products:", error);
+        setProducts([]);
+      } finally {
+        setLoading(false);
+      }
+    };
 
-  const handleBuy = () => {
-    dispatch(addCartItem(productDisplay));
-    navigate("/cart");
-  };
+    fetchProducts();
+  }, []);
+
+  if (loading) {
+    return <p>Loading products...</p>;
+  }
+
+  if (products.length === 0) {
+    return <p>No products available.</p>;
+  }
+
   return (
-    <div>
-      <div className="p-2 md:p-4">
-        <div className="w-full max-w-4xl m-auto md:flex bg-white">
-          <div className="max-w-sm  overflow-hidden w-full p-5">
-            <img
-              src={productDisplay.image}
-              className="hover:scale-105 transition-all h-full"
-            />
-          </div>
+    <div className="menu">
+      {products.map((item) => {
+        if (!item) return null;
 
-          <div className="flex flex-col gap-1">
-            <h3 className="font-semibold text-slate-600  capitalize text-2xl md:text-4xl">
-              {productDisplay.name}
-            </h3>
-            <p className=" text-slate-500  font-medium text-2xl">
-              {productDisplay.category}
-            </p>
-            <p className=" font-bold md:text-2xl">
-              <span className="text-red-500 ">₹</span>
-              <span>{productDisplay.price}</span>
-            </p>
-            <div className="flex gap-3">
-              <button
-                onClick={handleBuy}
-                className="bg-yellow-500 py-1 mt-2 rounded hover:bg-yellow-600 min-w-[100px]"
-              >
-                Buy
-              </button>
-              <button
-                onClick={handleAddCartProduct}
-                className="bg-yellow-500 py-1 mt-2 rounded hover:bg-yellow-600 min-w-[100px]"
-              >
-                Add Cart
-              </button>
-            </div>
-            <div>
-              <p className="text-slate-600 font-medium">Description : </p>
-              <p>{productDisplay.description}</p>
-            </div>
+        return (
+          <div key={item._id || Math.random()} className="product-card">
+            <img
+              src={item.image || "/placeholder.png"}
+              alt={item.name || "Product"}
+            />
+            <h3>{item.name || "Unnamed Product"}</h3>
+            <p>Price: ₹{item.price || "N/A"}</p>
+            <p>{item.description || "No description available."}</p>
           </div>
-        </div>
-      </div>
-      <AllProduct heading={"Related Product"} />
+        );
+      })}
     </div>
   );
 };
